@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BADM 27 Exam App</title>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #334155;
+        }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .app-header {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .question-num {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            line-height: 1.4;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-label:hover { border-color: var(--accent); background: #f0f9ff; }
+        .option-label input { margin-right: 1rem; transform: scale(1.2); }
+        
+        .enum-group { margin-top: 2rem; border-top: 2px solid #e2e8f0; padding-top: 2rem; }
+        .enum-input {
+            width: 100%;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        
+        .btn-submit {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 1.2rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 2rem 0;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+        }
+
+        .feedback { display: none; margin-top: 1rem; padding: 1rem; border-radius: 6px; font-size: 0.9rem; }
+        .correct { background: #ecfdf5; border: 1px solid var(--success); color: #065f46; }
+        .wrong { background: #fef2f2; border: 1px solid var(--danger); color: #991b1b; }
+
+        #results-view { display: none; text-align: center; }
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 1.5rem auto;
+        }
+        .weak-point-tag {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 0.3rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-header">
+    <h1 style="margin:0; font-size: 1.5rem;">STRATEGIC MANAGEMENT</h1>
+    <span style="font-size: 0.8rem; opacity: 0.8;">Final Mastery Exam (80 Items)</span>
+</div>
+
+<div class="container">
+    <form id="examForm">
+        <div id="mcq-section"></div>
+        <div class="enum-group">
+            <h2 style="text-align:center">Enumeration Part</h2>
+            <div id="enum-section"></div>
+        </div>
+        <button type="button" class="btn-submit" onclick="gradeExam()">SUBMIT EXAM</button>
+    </form>
+
+    <div id="results-view" class="card">
+        <h2>Exam Complete</h2>
+        <div class="score-circle" id="finalScore">0/80</div>
+        <div id="weak-points-container" style="text-align: left;">
+            <p><strong>Weak Points (Review Required):</strong></p>
+            <div id="weak-points-list"></div>
+        </div>
+        <button class="btn-submit" onclick="location.reload()" style="background: var(--primary);">RETAKE EXAM</button>
+    </div>
+</div>
+
+<script>
+    const mcqs = [
+        { q: "Strategic management is defined as the art and science of formulating, implementing, and evaluating cross-functional decisions that enable an organization to achieve its:", a: "Objectives", o: ["Profit margins", "Objectives", "Market dominance", "Internal efficiency"], cat: "Foundations" },
+        { q: "Which functional area is NOT explicitly listed as being integrated by strategic management?", a: "Human Resource Payroll", o: ["Research and Development", "Production/Operations", "Human Resource Payroll", "Information Systems"], cat: "Foundations" },
+        { q: "According to the AFI framework, the letter 'F' represents:", a: "Formulate", o: ["Finance", "Formulate", "Feedback", "Forecasting"], cat: "Planning" },
+        { q: "The question 'Where are we going?' relates to which traditional planning aspect?", a: "Vision", o: ["Analysis", "Implementation", "Vision", "Control"], cat: "Planning" },
+        { q: "In the Strategic Management Process, which step directly follows assessing firm performance and environment?", a: "Develop SWOT analysis", o: ["Develop SWOT analysis", "Write a mission statement", "Implement strategies", "Define values"], cat: "Planning" },
+        { q: "A 'Strategic Issue' is defined as a primary matter that is difficult or impossible to avoid and is likely the result of:", a: "Multiple causes", o: ["Single causes", "Lack of leadership", "Multiple causes", "Financial mismanagement"], cat: "Foundations" },
+        { q: "The constant movement of things or processes that change over time in the 21st century is called:", a: "Dynamism", o: ["Globalism", "Dynamism", "Sustainability", "Complexity"], cat: "Landscapes" },
+        { q: "Hypercompetition is a situation where which two factors collaborate?", a: "Globalization and Technology", o: ["Marketing and Finance", "Suppliers and Customers", "Globalization and Technology", "Politics and Law"], cat: "Landscapes" },
+        { q: "Who are the individuals most responsible for the success or failure of an organization?", a: "Strategists", o: ["Employees", "Strategists", "Stakeholders", "Middle Managers"], cat: "Foundations" },
+        { q: "Which statement answers the question: 'What do we want to become?'", a: "Vision Statement", o: ["Mission Statement", "Strategic Intent", "Vision Statement", "Annual Objectives"], cat: "Planning" },
+        { q: "A mission statement is primarily used to:", a: "Distinguish one business from other similar firms", o: ["Outline a 50-year plan", "Distinguish one business from other similar firms", "State employee salaries", "Analyze competitor pricing"], cat: "Planning" },
+        { q: "Internal strengths and weaknesses are considered to be an organization's:", a: "Controllable activities", o: ["Uncontrollable forces", "External variables", "Controllable activities", "Future predictions"], cat: "Foundations" },
+        { q: "The time frame for long-term objectives and strategies should usually be consistent, ranging from:", a: "Two to five years", o: ["Six months to one year", "Two to five years", "Five to ten years", "Ten to twenty years"], cat: "Strategies" },
+        { q: "Short-term milestones that organizations must achieve to reach long-term goals are:", a: "Annual Objectives", o: ["Policies", "Strategic Intent", "Annual Objectives", "Vision Statements"], cat: "Strategies" },
+        { q: "Guidelines, rules, and procedures established to guide decision making are called:", a: "Policies", o: ["Strategies", "Policies", "Missions", "Forecasts"], cat: "Strategies" },
+        { q: "One financial benefit of strategic management is significant improvement in:", a: "Sales, profitability, and productivity", o: ["Employee happiness", "Sales, profitability, and productivity", "Office logistics", "Brand awareness"], cat: "Foundations" },
+        { q: "A nonfinancial benefit of strategic management allows for the identification and:", a: "Exploitation of opportunities", o: ["Reduction of payroll", "Exploitation of opportunities", "Automation of manufacturing", "Hiring of strategists"], cat: "Foundations" },
+        { q: "Which environment consists of forces with a 'direct impact' on daily activities, such as suppliers and customers?", a: "Internal", o: ["Internal", "External Macro", "PESTEL", "Global"], cat: "External Analysis" },
+        { q: "Strategy control is primarily attained by means of:", a: "Evaluation", o: ["Implementation", "Evaluation", "Formulation", "Brainstorming"], cat: "Planning" },
+        { q: "A challenge where pressure for immediate financial results undermines long-term goals is:", a: "Short-Termism", o: ["Short-Termism", "Environmental Uncertainty", "Competitive Intensity", "Strategic Alignment"], cat: "Foundations" },
+        { q: "Which characteristic is NOT typical of a Strategic Vision?", a: "Short and precise goals", o: ["Future-Oriented", "Inspiring", "Short and precise goals", "Broad and flexible"], cat: "Planning" },
+        { q: "Strategic Intent is used to bridge the gap between current position and:", a: "Future aspirations", o: ["Past performance", "Future aspirations", "Competitor weaknesses", "Resource limitations"], cat: "Planning" },
+        { q: "A landscape encompassing businesses operating primarily online is the:", a: "Digital Landscape", o: ["Sustainable Landscape", "Tech Landscape", "Digital Landscape", "Globalization Landscape"], cat: "Landscapes" },
+        { q: "Which landscape focuses on renewable energy and eco-friendly practices?", a: "Sustainable Landscape", o: ["Tech Landscape", "Sustainable Landscape", "Digital Landscape", "Macro Landscape"], cat: "Landscapes" },
+        { q: "In PEST analysis, an 'Aging Population' falls under which force?", a: "Social", o: ["Economic", "Political", "Social", "Technological"], cat: "External Analysis" },
+        { q: "Globalization perspectives include products, people, money, and:", a: "Ideas", o: ["Logistics", "Land", "Ideas", "Equipment"], cat: "External Analysis" },
+        { q: "Which tool analyzes Political, Economic, Social, Technological, Environmental, and Legal factors?", a: "PESTEL Analysis", o: ["SWOT Analysis", "PESTEL Analysis", "Porter's Five Forces", "Balanced Scorecard"], cat: "External Analysis" },
+        { q: "The bargaining power of suppliers is high when:", a: "Few large suppliers dominate the market", o: ["Many substitutes exist", "Switching costs are low", "Few large suppliers dominate the market", "Customers are united"], cat: "Competitive Forces" },
+        { q: "When products are not unique and product switching is easy, which force is high?", a: "Bargaining power of customers", o: ["Bargaining power of suppliers", "Bargaining power of customers", "Threat of new entrants", "Intensity of rivalry"], cat: "Competitive Forces" },
+        { q: "Economies of scale and high initial investments are barriers to:", a: "Threats of New Entrants", o: ["Threats of New Entrants", "Threats of Substitutes", "Supplier power", "Customer loyalty"], cat: "Competitive Forces" },
+        { q: "The presence of substitute products puts what on the price that can be charged?", a: "A ceiling", o: ["A floor", "A ceiling", "No effect", "A fluctuating limit"], cat: "Competitive Forces" },
+        { q: "Which force is usually the 'most powerful' of Porter’s five competitive forces?", a: "Rivalry among competing firms", o: ["Bargaining power of suppliers", "Rivalry among competing firms", "Threat of new entrants", "Bargaining power of customers"], cat: "Competitive Forces" },
+        { q: "Nielsen and Gartner are examples of what source of external information?", a: "Market Research Firms", o: ["Government Agencies", "Market Research Firms", "Industry Associations", "Economic Databases"], cat: "External Analysis" },
+        { q: "Which forecasting technique involves gathering opinions from experts in situations of high uncertainty?", a: "Qualitative", o: ["Quantitative", "Qualitative", "Statistical", "Mathematical"], cat: "External Analysis" },
+        { q: "The Delphi Method and Scenario Analysis are examples of:", a: "Qualitative Forecasting", o: ["Time Series Analysis", "Qualitative Forecasting", "Regression Analysis", "Machine Learning"], cat: "External Analysis" },
+        { q: "Robert Kaplan and David Norton developed which strategic framework in the early 1990s?", a: "Balanced Scorecard", o: ["AFI Framework", "Balanced Scorecard", "PESTEL Analysis", "SWOT Audit"], cat: "Planning" },
+        { q: "Vertical Integration that involves gaining control over distributors or retailers is:", a: "Forward Integration", o: ["Backward Integration", "Forward Integration", "Horizontal Integration", "Diversification"], cat: "Strategies" },
+        { q: "When IKEA invested in forests to control wood supply, they practiced:", a: "Backward Integration", o: ["Forward Integration", "Backward Integration", "Product Development", "Retrenchment"], cat: "Strategies" },
+        { q: "Seeking increased market share for present products in present markets is:", a: "Market Penetration", o: ["Market Penetration", "Market Development", "Product Development", "Unrelated Diversification"], cat: "Strategies" },
+        { q: "Introducing present products into new geographic areas is:", a: "Market Development", o: ["Market Penetration", "Market Development", "Product Development", "Liquidation"], cat: "Strategies" },
+        { q: "Improving present products or developing new ones for increased sales is:", a: "Product Development", o: ["Product Development", "Market Penetration", "Market Development", "Forward Integration"], cat: "Strategies" },
+        { q: "Regrouping through cost and asset reduction to reverse declining sales is:", a: "Retrenchment", o: ["Divestiture", "Retrenchment", "Liquidation", "Diversification"], cat: "Strategies" },
+        { q: "Selling a division or part of an organization is known as:", a: "Divestiture", o: ["Liquidation", "Retrenchment", "Divestiture", "Market Development"], cat: "Strategies" },
+        { q: "Selling all of a company's assets for their tangible worth is:", a: "Liquidation", o: ["Divestiture", "Liquidation", "Retrenchment", "Backward Integration"], cat: "Strategies" },
+        { q: "Nike's statement 'Do everything possible to expand human potential' is a:", a: "Vision Statement", o: ["Vision Statement", "Mission Statement", "Strategic Policy", "Annual Objective"], cat: "Planning" },
+        { q: "In PESTEL, 'Taxation and Labor Laws' are categorized under:", a: "Political/Legal", o: ["Economic", "Social", "Technological", "Political/Legal"], cat: "External Analysis" },
+        { q: "Which tool examines market trends and industry growth potential specifically?", a: "Industry Analysis", o: ["Internal Audit", "Industry Analysis", "Financial Audit", "Ethical Review"], cat: "External Analysis" },
+        { q: "A 'Tech Landscape' business would most likely focus on:", a: "Artificial Intelligence", o: ["Green Technology", "Artificial Intelligence", "E-commerce retail", "Forestry management"], cat: "Landscapes" },
+        { q: "Which scanning type focuses on monitoring legislative changes and their impact?", a: "Legal Scanning", o: ["Economic Scanning", "Sociological Scanning", "Legal Scanning", "Ecological Scanning"], cat: "External Analysis" },
+        { q: "Strategic Management helps integrate behavior into:", a: "Total efforts", o: ["Personal goals", "Total efforts", "Competitive rivalry", "Financial risk"], cat: "Foundations" },
+        { q: "The process of predicting future events based on past data is:", a: "Forecasting", o: ["Planning", "Forecasting", "Evaluating", "Analyzing"], cat: "External Analysis" },
+        { q: "A clothing manufacturer opening its own retail stores is using:", a: "Forward Integration", o: ["Backward Integration", "Forward Integration", "Diversification", "Retrenchment"], cat: "Strategies" },
+        { q: "Long-term objectives should be 'Congruent,' meaning they must be:", a: "In agreement with other objectives", o: ["Difficult to achieve", "In agreement with other objectives", "Short-term in nature", "Temporary"], cat: "Strategies" },
+        { q: "One financial objective for a company is having higher:", a: "Earnings per share", o: ["Employee morale", "Earnings per share", "Social media presence", "Office space"], cat: "Strategies" },
+        { q: "The Balanced Scorecard balances financial measures with:", a: "Nonfinancial measures", o: ["Nonfinancial measures", "Internal tax audits", "External lobbyist reports", "Stock price history"], cat: "Planning" },
+        { q: "Apple's strategy of opening Apple Stores to skip third-party retailers is:", a: "Forward Integration", o: ["Forward Integration", "Backward Integration", "Product Development", "Diversification"], cat: "Strategies" },
+        { q: "The 'process' of strategic management is more important than the actual:", a: "Decision or document", o: ["Decision or document", "Company name", "Employee count", "Initial budget"], cat: "Foundations" },
+        { q: "A challenge in SMP where cultural differences must be managed is:", a: "Globalization", o: ["Uncertainty", "Globalization", "Technological Disruption", "Short-Termism"], cat: "Foundations" },
+        { q: "Which strategy involves adding new but related products?", a: "Related Diversification", o: ["Related Diversification", "Unrelated Diversification", "Market Penetration", "Divestiture"], cat: "Strategies" },
+        { q: "SEC Filings and Annual Reports are key sources for:", a: "Competitor Intelligence", o: ["Consumer lifestyle research", "Competitor Intelligence", "Ecological scanning", "Internal culture audit"], cat: "External Analysis" }
+    ];
+
+    const enumItems = [
+        { label: "AFI Strategy Framework (3 items)", keys: ["analyze", "formulate", "implement"], cat: "Planning" },
+        { label: "Traditional Planning Questions (3 items)", keys: ["where are we", "where are we going", "how are we going to get there"], cat: "Planning" },
+        { label: "Four Perspectives of Globalization (4 items)", keys: ["products", "people", "ideas", "money"], cat: "External Analysis" },
+        { label: "Types of Landscape in Business (3 items)", keys: ["digital", "sustainable", "tech"], cat: "Landscapes" },
+        { label: "Intensive Strategies (3 items)", keys: ["market penetration", "market development", "product development"], cat: "Strategies" },
+        { label: "Defensive Strategies (3 items)", keys: ["retrenchment", "divestiture", "liquidation"], cat: "Strategies" },
+        { label: "The most powerful of Porter's 5 Forces (1 item)", keys: ["rivalry among competing firms"], cat: "Competitive Forces" }
+    ];
+
+    function init() {
+        const mcqContainer = document.getElementById('mcq-section');
+        mcqs.forEach((item, i) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div class="question-num">Question ${i+1} • ${item.cat}</div>
+                <div class="question-text">${item.q}</div>
+                <div class="options-list">
+                    ${item.o.map(opt => `
+                        <label class="option-label">
+                            <input type="radio" name="mcq${i}" value="${opt}">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>
+                <div id="fb-mcq${i}" class="feedback"></div>
+            `;
+            mcqContainer.appendChild(card);
+        });
+
+        const enumContainer = document.getElementById('enum-section');
+        let itemNum = 61;
+        enumItems.forEach((group, gIdx) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<div class="question-num">Items ${itemNum} - ${itemNum + group.keys.length - 1}</div><div class="question-text">${group.label}</div>`;
+            group.keys.forEach((_, kIdx) => {
+                card.innerHTML += `<input type="text" class="enum-input" data-group="${gIdx}" placeholder="Answer ${itemNum++}">`;
+            });
+            card.innerHTML += `<div id="fb-enum${gIdx}" class="feedback"></div>`;
+            enumContainer.appendChild(card);
+        });
+    }
+
+    function gradeExam() {
+        let score = 0;
+        const total = 80;
+        const analytics = {
+            "Foundations": { right: 0, total: 0 },
+            "Planning": { right: 0, total: 0 },
+            "External Analysis": { right: 0, total: 0 },
+            "Competitive Forces": { right: 0, total: 0 },
+            "Strategies": { right: 0, total: 0 },
+            "Landscapes": { right: 0, total: 0 }
+        };
+
+        // Grade MCQs
+        mcqs.forEach((item, i) => {
+            analytics[item.cat].total++;
+            const selected = document.querySelector(`input[name="mcq${i}"]:checked`);
+            const fb = document.getElementById(`fb-mcq${i}`);
+            fb.style.display = "block";
+            
+            if (selected && selected.value === item.a) {
+                score++;
+                analytics[item.cat].right++;
+                fb.className = "feedback correct";
+                fb.innerHTML = `Correct!`;
+            } else {
+                fb.className = "feedback wrong";
+                fb.innerHTML = `Wrong. Correct: <strong>${item.a}</strong>`;
+            }
+        });
+
+        // Grade Enums
+        enumItems.forEach((group, gIdx) => {
+            analytics[group.cat].total += group.keys.length;
+            const inputs = document.querySelectorAll(`input[data-group="${gIdx}"]`);
+            let correctInGroup = 0;
+            const userAnswers = Array.from(inputs).map(inp => inp.value.trim().toLowerCase());
+            
+            group.keys.forEach(key => {
+                if (userAnswers.includes(key.toLowerCase())) {
+                    score++;
+                    correctInGroup++;
+                    analytics[group.cat].right++;
+                }
+            });
+
+            const fb = document.getElementById(`fb-enum${gIdx}`);
+            fb.style.display = "block";
+            if (correctInGroup === group.keys.length) {
+                fb.className = "feedback correct";
+                fb.innerHTML = `All correct!`;
+            } else {
+                fb.className = "feedback wrong";
+                fb.innerHTML = `Got ${correctInGroup}/${group.keys.length}. Correct answers: ${group.keys.join(', ')}`;
+            }
+        });
+
+        // Show Results
+        document.getElementById('examForm').style.display = 'none';
+        document.getElementById('results-view').style.display = 'block';
+        document.getElementById('finalScore').innerText = `${score}/80`;
+
+        const weakList = document.getElementById('weak-points-list');
+        weakList.innerHTML = "";
+        let hasWeakPoints = false;
+        for (let cat in analytics) {
+            const perc = (analytics[cat].right / analytics[cat].total) * 100;
+            if (perc < 75) {
+                const span = document.createElement('span');
+                span.className = 'weak-point-tag';
+                span.innerText = `${cat} (${Math.round(perc)}%)`;
+                weakList.appendChild(span);
+                hasWeakPoints = true;
+            }
+        }
+        if (!hasWeakPoints) weakList.innerHTML = "None! Great job.";
+        window.scrollTo(0, 0);
+    }
+
+    init();
+</script>
+
+</body>
+</html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+</head>
+
+<body>
+  
+</body>
+
+</html>
